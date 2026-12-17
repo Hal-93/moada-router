@@ -97,6 +97,8 @@ loader の無限ループや巨大なデータで、ワーカーが応答しな�
 
 `moada` のバイナリを置けない、JavaScript しか動かない環境（Cloudflare Workers）でも、同じアプリを動かせます。
 
+`npx create-moada-router my-app --deploy workers` で作ると、ここにある設定とスクリプト（`npm run preview`、`npm run deploy`）がはじめから入っています。既存のアプリには次のように足します。
+
 ```sh
 npm install -D wrangler
 moada build --target workers

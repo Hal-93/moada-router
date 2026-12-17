@@ -1,6 +1,6 @@
 {
   "name": "create-moada-router",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MoadaRouter のアプリを作る（npm create moada-router）",
   "license": "MIT",
   "repository": {

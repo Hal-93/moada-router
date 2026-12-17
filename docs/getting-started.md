@@ -22,6 +22,7 @@ http://localhost:3000 を開きます。`app/` 以下のファイルを保存す
 | オプション | 説明 |
 | --- | --- |
 | `-t, --template <名前>` | `tailwind`（既定）か `minimal` |
+| `--deploy <先>` | `server`（既定・`moada start`）か `workers`（Cloudflare Workers。`wrangler.jsonc` と `deploy` スクリプトが付く） |
 | `--pm <名前>` | `npm` / `pnpm` / `yarn` / `bun`。既定は起動に使ったもの |
 | `--no-install` | 依存パッケージを入れない |
 | `--no-git` | git リポジトリを作らない |

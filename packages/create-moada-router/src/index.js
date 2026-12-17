@@ -16,6 +16,14 @@ const TEMPLATES = [
   { value: "minimal", label: "Minimal", hint: "素の CSS だけの最小構成" },
 ];
 
+const DEPLOYS = [
+  { value: "server", label: "Rust のサーバー", hint: "moada start・VPS や Docker で動かす" },
+  { value: "workers", label: "Cloudflare Workers", hint: "wrangler で公開する・サーバーの管理が要らない" },
+];
+
+/** wrangler.jsonc の compatibility_date（wrangler が知っている日付にしておく） */
+const COMPAT_DATE = "2026-12-01";
+
 const TIPS = [
   "MoadaRouter は CPU コアの数だけ V8 isolate を並べて、SSR を並列に動かします",
   "loader が返した Date や Map は、型を保ったままブラウザに届きます",
@@ -39,6 +47,7 @@ ${bold("使い方")}
 
 ${bold("オプション")}
   -t, --template <名前>   tailwind（既定）または minimal
+      --deploy <先>       server（既定・moada start）または workers（Cloudflare Workers）
       --pm <名前>         npm / pnpm / yarn / bun（既定：起動に使ったもの）
       --no-install        依存パッケージを入れない
       --no-git            git リポジトリを作らない
@@ -50,7 +59,7 @@ ${bold("オプション")}
 `;
 
 function parseArgs(argv) {
-  const o = { dir: undefined, template: undefined, pm: undefined, install: undefined, git: undefined, yes: false };
+  const o = { dir: undefined, template: undefined, deploy: undefined, pm: undefined, install: undefined, git: undefined, yes: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -63,6 +72,8 @@ function parseArgs(argv) {
     else if (a === "-y" || a === "--yes") o.yes = true;
     else if (a === "-t" || a === "--template") o.template = val();
     else if (a.startsWith("--template=")) o.template = a.slice(11);
+    else if (a === "--deploy") o.deploy = val();
+    else if (a.startsWith("--deploy=")) o.deploy = a.slice(9);
     else if (a === "--pm") o.pm = val();
     else if (a.startsWith("--pm=")) o.pm = a.slice(5);
     else if (a === "--install") o.install = true;
@@ -75,6 +86,9 @@ function parseArgs(argv) {
   }
   if (o.template && !TEMPLATES.some((t) => t.value === o.template)) {
     fail(`テンプレート「${o.template}」はありません。${TEMPLATES.map((t) => t.value).join(" / ")} から選んでください`);
+  }
+  if (o.deploy && !DEPLOYS.some((d) => d.value === o.deploy)) {
+    fail(`--deploy には ${DEPLOYS.map((d) => d.value).join(" / ")} を指定してください`);
   }
   if (o.pm && !["npm", "pnpm", "yarn", "bun"].includes(o.pm)) fail(`--pm には npm / pnpm / yarn / bun を指定してください`);
   return o;
@@ -123,10 +137,12 @@ function hasCommand(cmd) {
 
 // ---------- ファイルの用意 ----------
 
-function writeProject({ dir, name, template, pm }) {
+function writeProject({ dir, name, template, deploy, pm }) {
   const templates = join(pkgRoot, "templates");
   cpSync(join(templates, "base"), dir, { recursive: true });
   cpSync(join(templates, template), dir, { recursive: true });
+  const workers = deploy === "workers";
+  if (workers) cpSync(join(templates, "workers"), dir, { recursive: true });
   // npm は公開時に .gitignore を消すので、_gitignore という名前で持っておく
   renameSync(join(dir, "_gitignore"), join(dir, ".gitignore"));
 
@@ -140,9 +156,13 @@ function writeProject({ dir, name, template, pm }) {
   };
   walk(dir);
   for (const f of files) {
-    if (!/\.(tsx?|md|json|css)$/.test(f)) continue;
-    const s = readFileSync(f, "utf8");
-    if (s.includes("{{")) writeFileSync(f, s.replaceAll("{{name}}", name).replaceAll("{{run}}", runCmd(pm)));
+    if (!/\.(tsx?|md|jsonc?|css)$/.test(f)) continue;
+    let s = readFileSync(f, "utf8");
+    if (!s.includes("{{")) continue;
+    // README の Workers の節は、Workers を選んだときだけ残す
+    s = s.replace(/<!-- workers -->\n?([\s\S]*?)<!-- \/workers -->\n?/g, workers ? "$1" : "");
+    s = s.replace(/<!-- server -->\n?([\s\S]*?)<!-- \/server -->\n?/g, workers ? "" : "$1");
+    writeFileSync(f, s.replaceAll("{{name}}", name).replaceAll("{{run}}", runCmd(pm)).replaceAll("{{compat_date}}", COMPAT_DATE));
   }
 
   const tailwind = template === "tailwind";
@@ -155,6 +175,13 @@ function writeProject({ dir, name, template, pm }) {
       dev: "moada dev --workers 1",
       build: "moada build",
       start: "moada start",
+      ...(workers
+        ? {
+            "build:workers": "moada build --target workers",
+            preview: "moada build --target workers && wrangler dev",
+            deploy: "moada build --target workers && wrangler deploy",
+          }
+        : {}),
       typecheck: "moada typegen && tsc",
     },
     dependencies: {
@@ -169,6 +196,7 @@ function writeProject({ dir, name, template, pm }) {
       esbuild: "^0.28.0",
       ...(tailwind ? { tailwindcss: "^4.1.0" } : {}),
       typescript: "^7.0.0",
+      ...(workers ? { wrangler: "^4.175.0" } : {}),
     },
   };
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
@@ -210,6 +238,7 @@ async function main() {
   const pm = opts.pm ?? detectPm();
   let dir = opts.dir;
   let template = opts.template;
+  let deploy = opts.deploy;
   let install = opts.install;
   let git = opts.git;
 
@@ -227,6 +256,7 @@ async function main() {
     template ??= interactive
       ? await ui.select({ title: "テンプレートを選んでください", options: TEMPLATES })
       : "tailwind";
+    deploy ??= interactive ? await ui.select({ title: "どこで動かしますか？", options: DEPLOYS }) : "server";
     install ??= interactive ? await ui.confirm({ title: `依存パッケージを ${bold(pm)} で入れますか？` }) : true;
     const gitAvailable = hasCommand("git");
     git ??= gitAvailable && (interactive ? await ui.confirm({ title: "git リポジトリを作りますか？" }) : true);
@@ -247,7 +277,7 @@ async function main() {
   await ui.task(
     "テンプレートを展開しています",
     async (detail) => {
-      const files = writeProject({ dir: target, name, template, pm });
+      const files = writeProject({ dir: target, name, template, deploy, pm });
       if (ui.animated) {
         // 置いたファイルを順に流して見せる
         for (const f of files) {
@@ -257,7 +287,10 @@ async function main() {
       }
       return files;
     },
-    { done: (files) => `${files.length} 個のファイルを用意しました ${gray(`(${TEMPLATES.find((t) => t.value === template).label})`)}` },
+    {
+      done: (files) =>
+        `${files.length} 個のファイルを用意しました ${gray(`(${TEMPLATES.find((t) => t.value === template).label}・${DEPLOYS.find((d) => d.value === deploy).label})`)}`,
+    },
   );
 
   // 2. 依存パッケージ
@@ -307,6 +340,7 @@ async function main() {
     ...(rel !== "." ? [`${gray("$")} ${cyan(`cd ${rel.includes(" ") ? JSON.stringify(rel) : rel}`)}`] : []),
     ...(installed ? [] : [`${gray("$")} ${cyan(`${pm} install`)}`]),
     `${gray("$")} ${cyan(`${runCmd(pm)} dev`)}   ${gray("→")} ${ui.underline("http://localhost:3000")}`,
+    ...(deploy === "workers" ? [`${gray("$")} ${cyan(`${runCmd(pm)} deploy`)}   ${gray("→ Cloudflare Workers に公開")}`] : []),
   ];
   console.log();
   for (const l of ui.box([

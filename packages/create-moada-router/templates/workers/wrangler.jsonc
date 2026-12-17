@@ -1,0 +1,11 @@
+// Cloudflare Workers の設定。`{{run}} deploy` で build/ を作ってから公開する
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{name}}",
+  "main": "build/worker.js",
+  "compatibility_date": "{{compat_date}}",
+  "compatibility_flags": ["nodejs_compat"],
+  // build/client（JS・CSS・public/ のコピー）は Worker を通さずにそのまま返す
+  "assets": { "directory": "build/client", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+}

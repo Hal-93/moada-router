@@ -3,3 +3,5 @@ build/
 .moada/
 .env
 .DS_Store
+.wrangler/
+.dev.vars
