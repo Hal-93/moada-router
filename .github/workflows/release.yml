@@ -105,7 +105,8 @@ jobs:
             if npm view "$name@$version" version > /dev/null 2>&1; then
               echo "::notice::$name@$version はもう npm にあるので飛ばします"
             else
-              npm publish "$1" --access public --provenance
+              # "./" を付けないと、npm は packages/moada-router を GitHub のリポジトリ名と解釈する
+              npm publish "./$1" --access public --provenance
             fi
           }
           chmod +x dist/npm/cli-*/bin/moada 2> /dev/null || true
