@@ -1,0 +1,46 @@
+# npm に公開した版を、利用者と同じように npx create-moada-router で入れて、各 OS で動くか確かめる
+name: verify-npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "確かめる版（latest や 0.1.2）"
+        default: latest
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-22.04, ubuntu-22.04-arm, windows-2022]
+        deploy: [server, workers]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npx create-moada-router
+        shell: bash
+        run: npx --yes create-moada-router@${{ inputs.version }} my-app -y --no-git --deploy ${{ matrix.deploy }}
+      - name: ビルドして動かす
+        shell: bash
+        working-directory: my-app
+        run: |
+          npx moada --version || true
+          npm run typecheck
+          if [ "${{ matrix.deploy }}" = server ]; then
+            npm run build
+            (PORT=3456 npm start > server.log 2>&1 &)
+            url=http://127.0.0.1:3456
+          else
+            npm run build:workers
+            (npx wrangler dev --port 8787 > server.log 2>&1 &)
+            url=http://127.0.0.1:8787
+          fi
+          for i in $(seq 1 90); do curl -s -o /dev/null $url/ && break; sleep 1; done
+          code=$(curl -s -o page.html -w '%{http_code}' $url/)
+          about=$(curl -s -o /dev/null -w '%{http_code}' $url/about)
+          cat server.log
+          echo "/ → $code, /about → $about"
+          [ "$code" = 200 ] && [ "$about" = 200 ] && grep -q "__moada_state" page.html
