@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "moada-router";
 import { animate, createDrawable, createMotionPath, createTimeline, scrambleText, stagger } from "animejs";
 import { BENCH } from "../bench-data";
-import { LivePanel } from "../components/live";
+import { LogoMark } from "../components/logo";
 import { CodeBlock } from "../components/code";
 import { countUp, onView, trackGlow, useAnime } from "../lib/motion";
 
@@ -72,8 +72,12 @@ export default function Home() {
 
 function Hero() {
   const ref = useAnime((root) => {
+    const mark = root.querySelector<SVGElement>("[data-mark]")!;
     const tl = createTimeline({ defaults: { ease: "outExpo" } });
-    tl.add("[data-panel]", { opacity: { from: 0, to: 1 }, translateY: { from: 40 }, scale: { from: 0.96 }, duration: 1300 }, 500)
+    tl.add(mark, { opacity: { from: 0, to: 1 }, duration: 10 })
+      .add('[data-part="back"]', { scale: { from: 0.2 }, rotate: { from: -35 }, opacity: { from: 0 }, duration: 1100, ease: "outElastic(1, .55)" })
+      .add('[data-part="front"]', { translateX: { from: 260 }, opacity: { from: 0 }, duration: 1000 }, "-=850")
+      .add('[data-part="shine"]', { translateX: { from: 0, to: 1000 }, duration: 1200, ease: "inOutSine" }, "-=500")
       .add("[data-eyebrow]", { opacity: { from: 0, to: 1 }, innerHTML: scrambleText({ chars: "blocks", cursor: true }), duration: 900 }, 250)
       .add("h1 [data-char]", { opacity: { from: 0, to: 1 }, translateY: { from: 60 }, rotate: { from: 8 }, filter: { from: "blur(8px)", to: "blur(0px)" }, delay: stagger(28), duration: 1100 }, 380)
       .add("[data-hero-rest]", { opacity: { from: 0, to: 1 }, translateY: { from: 24 }, delay: stagger(110), duration: 900 }, "-=700");
@@ -100,11 +104,14 @@ function Hero() {
       ease: "inQuad",
       loop: true,
     });
-    // マウスに合わせてパネルを少し傾ける
+    // ゆっくり浮かぶロゴ
+    animate(mark, { translateY: [{ to: -10 }, { to: 0 }], duration: 4200, ease: "inOutSine", loop: true, delay: 2200 });
+
+    // マウスに合わせてロゴを傾ける
     const tilt = (e: MouseEvent) => {
       const x = e.clientX / window.innerWidth - 0.5;
       const y = e.clientY / window.innerHeight - 0.5;
-      animate("[data-panel-tilt]", { rotateY: x * 8, rotateX: -y * 6, duration: 900, ease: "outQuad", composition: "replace" });
+      animate("[data-mark-tilt]", { rotateY: x * 22, rotateX: -y * 18, duration: 900, ease: "outQuad", composition: "replace" });
     };
     window.addEventListener("mousemove", tilt);
     return () => window.removeEventListener("mousemove", tilt);
@@ -127,7 +134,7 @@ function Hero() {
         ))}
       </div>
 
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-4 py-20 lg:grid-cols-[1.35fr_1fr]">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-20 lg:grid-cols-[1.55fr_1fr]">
         <div>
           <p data-eyebrow className="font-mono text-xs tracking-[0.3em] text-brand-300 uppercase">
             Rust × React × V8
@@ -161,10 +168,10 @@ function Hero() {
             <CopyCommand />
           </div>
         </div>
-        <div className="relative [perspective:1400px]">
-          <div data-panel-tilt className="[transform-style:preserve-3d]">
-            <div data-panel data-anim="manual">
-              <LivePanel />
+        <div className="relative hidden lg:block [perspective:1200px]">
+          <div data-mark-tilt className="[transform-style:preserve-3d]">
+            <div data-mark className="opacity-0 drop-shadow-[0_40px_80px_rgb(79_130_135/0.45)]">
+              <LogoMark className="w-full [&_[data-part]]:[transform-box:fill-box] [&_[data-part]]:origin-center" />
             </div>
           </div>
         </div>
