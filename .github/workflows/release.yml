@@ -57,7 +57,10 @@ jobs:
           exe="$PWD/dist/npm/cli-${{ matrix.target }}/bin/moada"
           [ "${{ runner.os }}" = "Windows" ] && exe="$exe.exe"
           "$exe" help
-          npm ci --no-audit --no-fund
+          # moada-router が参照する OS ごとのバイナリは、このワークフローが公開するものなので npm にまだないことがある。
+          # ここでは今ビルドしたバイナリを直接使うので、参照を外してから入れる
+          node -e 'const f="packages/moada-router/package.json"; const p=JSON.parse(require("fs").readFileSync(f)); delete p.optionalDependencies; require("fs").writeFileSync(f, JSON.stringify(p, null, 2))'
+          npm install --no-audit --no-fund
           "$exe" build examples/basic
           "$exe" build examples/demo --target workers
           (cd examples/basic && PORT=3456 "$exe" start . > ../../server.log 2>&1 &)

@@ -22,13 +22,27 @@
 
 ## 公開の手順
 
-GitHub Actions（`.github/workflows/release.yml`）で行います。
+GitHub Actions（[`.github/workflows/release.yml`](../.github/workflows/release.yml)）で行います。リポジトリは https://github.com/Hal-93/moada-router です。
 
-1. 3 つの `package.json`（`packages/moada-router`、`packages/create-moada-router`、`optionalDependencies` の版）のバージョンを上げます
-2. リポジトリの Secrets に `NPM_TOKEN` を登録します（初回だけ）
-3. `v0.1.0` のようなタグを push します
+1. `packages/moada-router` と `packages/create-moada-router` の `version`、`optionalDependencies` の版、`Cargo.toml` の `version` を上げます
+2. リポジトリの Secrets に `NPM_TOKEN` を登録します（初回だけ。下を参照）
+3. `v0.1.2` のようなタグを push します（`git tag v0.1.2 && git push origin v0.1.2`）
 
-ワークフローは 5 つの環境で `cargo build --release` を行い、`scripts/npm-cli.mjs` でパッケージを作ってから、バイナリのパッケージ、`moada-router`、`create-moada-router` の順に公開します。手動で起動すると、公開せずにビルドだけ確かめることもできます。
+ワークフローは 5 つの環境（macOS arm64 / x64、Linux x64 / arm64、Windows x64）で `cargo build --release` を行い、そのバイナリでサンプルアプリをビルドして起動できるかを確かめます。そのあと、バイナリのパッケージ、`moada-router`、`create-moada-router` の順に公開します。
+
+- npm にすでにある版は飛ばすので、途中で失敗してもそのまま実行し直せます
+- main への push と pull request では、公開せずにビルドして試すだけです
+- Actions の画面から手動で実行し、publish を選ぶと、タグなしで公開できます
+
+### NPM_TOKEN
+
+npmjs.com の「Access Tokens」→「Generate New Token」で Granular Access Token を作ります。
+
+- Permissions: Read and write
+- Packages: `moada-router`、`create-moada-router`、`moada-router-*` の 5 つ（まだないパッケージを初めて公開するときは「All packages」）
+- 「Bypass two-factor authentication」を有効にする（CI では二段階認証のコードを入力できないため）
+
+トークンはリポジトリの Settings → Secrets and variables → Actions に `NPM_TOKEN` として登録します。`gh secret set NPM_TOKEN` でも登録できます。
 
 ## 公開する前に手元で試す
 
@@ -49,7 +63,7 @@ npx --package=/tmp/moada/create-moada-router-0.1.0.tgz create-moada-router my-ap
 "overrides": { "moada-router-darwin-arm64": "file:/tmp/moada/moada-router-darwin-arm64-0.1.0.tgz" }
 ```
 
-そのあと `npm install`、`npm run build`、`npm start` で動きを確かめます。ほかの OS のバイナリは npm にまだないので、取得できずに飛ばされます（optional なのでエラーにはなりません）。
+そのあと `npm install`、`npm run build`、`npm start` で動きを確かめます。ほかの OS のバイナリは手元の tgz がないので飛ばされます（optional なのでエラーにはなりません）。
 
 ## 確認済みのこと
 
@@ -57,4 +71,4 @@ npx --package=/tmp/moada/create-moada-router-0.1.0.tgz create-moada-router my-ap
 - 対話式の質問（矢印キーでの選択、y/n、Ctrl+C での中止）を擬似端末で
 - 端末でない場合（CI など）と `NO_COLOR` では、アニメーションなしの表示になること
 
-まだ確かめていないこと：GitHub Actions のワークフロー（git のリポジトリがまだないため）、Linux と Windows でのビルドと実行、yarn と bun。
+Linux と Windows は、GitHub Actions でビルドとサンプルアプリの起動を毎回確かめています。yarn と bun はまだ確かめていません。

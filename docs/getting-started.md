@@ -17,8 +17,6 @@ http://localhost:3000 を開きます。`app/` 以下のファイルを保存す
 
 必要なものは Node.js 20 以降だけです。`moada` コマンドは、OS ごとのビルド済みバイナリ（`moada-router-<OS>-*`）として一緒に入ります。対応しているのは macOS（Apple Silicon、Intel）、Linux（x64、arm64、glibc）、Windows（x64）です。
 
-> まだ npm に公開していません。公開の手順は [npm での配布](publishing.md) にあります。
-
 ### オプション
 
 | オプション | 説明 |
