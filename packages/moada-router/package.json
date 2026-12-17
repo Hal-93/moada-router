@@ -1,0 +1,45 @@
+{
+  "name": "moada-router",
+  "version": "0.1.1",
+  "description": "ルートモジュールを React のまま書ける、Rust 製サーバーと並列 SSR の React フレームワーク",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hal-93/moada-router.git",
+    "directory": "packages/moada-router"
+  },
+  "homepage": "https://moada-router.hal-93.dev",
+  "bugs": "https://github.com/Hal-93/moada-router/issues",
+  "type": "module",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "bin": {
+    "moada": "bin/moada.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.tsx",
+    "./server": "./src/server.tsx",
+    "./client": "./src/client.tsx",
+    "./workers": "./src/workers.ts",
+    "./shims/*": "./src/shims/*.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "optionalDependencies": {
+    "moada-router-darwin-arm64": "0.1.1",
+    "moada-router-darwin-x64": "0.1.1",
+    "moada-router-linux-arm64-gnu": "0.1.1",
+    "moada-router-linux-x64-gnu": "0.1.1",
+    "moada-router-win32-x64-msvc": "0.1.1"
+  }
+}

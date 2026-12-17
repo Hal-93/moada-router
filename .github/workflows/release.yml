@@ -1,0 +1,113 @@
+# OS ごとに moada をビルドして試し、npm に公開する。
+#   - main への push と pull request: ビルドして試すだけ
+#   - v* のタグを push / 手動で publish を選んで実行: npm に公開する（npm にまだない版だけ）
+# 公開には、リポジトリの Secrets に NPM_TOKEN（moada-router、moada-router-<OS>-*、create-moada-router に
+# 書き込めて、二段階認証を省ける Granular Access Token）が要る。
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "npm に公開する（false ならビルドして試すだけ）"
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, os: macos-14, rust: aarch64-apple-darwin }
+          # Intel Mac 用は Apple Silicon のランナーでクロスビルドする（Rosetta で試す）
+          - { target: darwin-x64, os: macos-14, rust: x86_64-apple-darwin }
+          - { target: linux-x64-gnu, os: ubuntu-22.04, rust: x86_64-unknown-linux-gnu }
+          - { target: linux-arm64-gnu, os: ubuntu-22.04-arm, rust: aarch64-unknown-linux-gnu }
+          - { target: win32-x64-msvc, os: windows-2022, rust: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cargo build --release -p moada-cli --target ${{ matrix.rust }}
+      - name: npm パッケージを作る
+        shell: bash
+        run: |
+          exe=target/${{ matrix.rust }}/release/moada
+          [ "${{ runner.os }}" = "Windows" ] && exe="$exe.exe"
+          node scripts/npm-cli.mjs ${{ matrix.target }} "$exe"
+      - name: Rosetta を入れる（Intel Mac 用を試すため）
+        if: matrix.target == 'darwin-x64'
+        run: softwareupdate --install-rosetta --agree-to-license || true
+      - name: サンプルアプリをビルドして動かす
+        shell: bash
+        run: |
+          exe="$PWD/dist/npm/cli-${{ matrix.target }}/bin/moada"
+          [ "${{ runner.os }}" = "Windows" ] && exe="$exe.exe"
+          "$exe" help
+          npm ci --no-audit --no-fund
+          "$exe" build examples/basic
+          "$exe" build examples/demo --target workers
+          (cd examples/basic && PORT=3456 "$exe" start . > ../../server.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3456/ && break; sleep 0.5; done
+          code=$(curl -s -o page.html -w '%{http_code}' http://127.0.0.1:3456/)
+          cat server.log
+          echo "HTTP $code"
+          [ "$code" = 200 ] && grep -q "__moada_state" page.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/npm/cli-${{ matrix.target }}
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      id-token: write # npm の provenance 用
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist/npm
+      - name: バージョンがタグと合っているか確かめる
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(node -p "require('./packages/moada-router/package.json').version")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "package.json は $v、タグは ${GITHUB_REF_NAME}"; exit 1; }
+      # バイナリのパッケージを先に公開する（moada-router の optionalDependencies が参照するため）。
+      # npm にすでにある版は飛ばすので、途中で失敗してもそのまま実行し直せる
+      - name: npm に公開する
+        run: |
+          publish() {
+            name=$(node -p "require('./$1/package.json').name")
+            version=$(node -p "require('./$1/package.json').version")
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "::notice::$name@$version はもう npm にあるので飛ばします"
+            else
+              npm publish "$1" --access public --provenance
+            fi
+          }
+          chmod +x dist/npm/cli-*/bin/moada 2> /dev/null || true
+          for d in dist/npm/cli-*; do publish "$d"; done
+          publish packages/moada-router
+          publish packages/create-moada-router
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

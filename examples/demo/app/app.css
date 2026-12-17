@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* ロゴの 2 色（#4f8287 の青緑と #f0f2f6 の明るい灰色）を軸にした暗いテーマ */
+@theme {
+  --font-sans: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: "Oswald", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink-950: #070a0d;
+  --color-ink-900: #0c1116;
+  --color-ink-800: #121a21;
+  --color-ink-700: #1a252e;
+  --color-mist: #f0f2f6;
+
+  /* brand は暗い背景向け：50/100 は暗い青緑の面、500/600 はロゴの青緑、700 以上は文字用の明るい青緑 */
+  --color-brand-50: #12262a;
+  --color-brand-100: #1a3438;
+  --color-brand-300: #8cc3c4;
+  --color-brand-400: #6aa9ac;
+  --color-brand-500: #5a9599;
+  --color-brand-600: #4f8287;
+  --color-brand-700: #a6d6d5;
+}
+
+html {
+  background: var(--color-ink-950);
+  color-scheme: dark;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-brand-500) 55%, transparent);
+  color: white;
+}
+
+/* JS で動かす要素は、動き出すまで隠しておく（JS がないときと、動きを減らす設定のときは最初から見せる） */
+.js [data-anim] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-anim] {
+    opacity: 1 !important;
+  }
+}
+
+/* 背景の方眼 */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(240 242 246 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(240 242 246 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 30%, transparent 75%);
+}
+
+/* マウスに付いてくる光（--mx / --my を JS で更新する） */
+.glow-card {
+  position: relative;
+  isolation: isolate;
+}
+.glow-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(106 169 172 / 0.16), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.glow-card:hover::before {
+  opacity: 1;
+}
+
+/* クライアント遷移中に上部へ出すバー */
+@keyframes moada-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* コードの色 */
+.tok-k { color: #c3a6ff; }
+.tok-s { color: #a6d6d5; }
+.tok-c { color: #5d6b78; font-style: italic; }
+.tok-t { color: #7fc8f8; }
+.tok-n { color: #ffb38a; }
+.tok-f { color: #f0f2f6; font-weight: 500; }

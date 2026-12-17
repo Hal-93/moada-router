@@ -1,0 +1,12 @@
+// Cloudflare Workers の設定。先に `moada build --target workers` で build/ を作る
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "moada-router-demo",
+  "main": "build/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // build/client（JS・CSS・public/ のコピー）は、Worker を通さずにそのまま返す
+  "assets": { "directory": "build/client", "binding": "ASSETS" },
+  "routes": [{ "pattern": "moada-router.hal-93.dev", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

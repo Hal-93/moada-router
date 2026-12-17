@@ -1,0 +1,24 @@
+[package]
+name = "moada-cli"
+description = "MoadaRouter の CLI とサーバー（moada build / start / dev）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "moada"
+path = "src/main.rs"
+
+[dependencies]
+moada-core = { path = "../moada-core" }
+serde.workspace = true
+serde_json.workspace = true
+deno_core = "0.414.0"
+axum = "0.8.9"
+tokio = { version = "1", features = ["full"] }
+async-channel = "2.5.0"
+anyhow = "1"
+regex = "1"
+deno_error = "=0.7.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "charset"] }
+tokio-stream = "0.1"

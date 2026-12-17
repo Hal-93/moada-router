@@ -1,0 +1,31 @@
+{
+  "name": "create-moada-router",
+  "version": "0.1.1",
+  "description": "MoadaRouter のアプリを作る（npm create moada-router）",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hal-93/moada-router.git",
+    "directory": "packages/create-moada-router"
+  },
+  "homepage": "https://moada-router.hal-93.dev",
+  "bugs": "https://github.com/Hal-93/moada-router/issues",
+  "type": "module",
+  "bin": {
+    "create-moada-router": "src/index.js"
+  },
+  "files": [
+    "src",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "moada-router",
+    "react",
+    "rust",
+    "ssr",
+    "create"
+  ]
+}

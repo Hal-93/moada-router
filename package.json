@@ -1,0 +1,5 @@
+{
+  "name": "moada-workspace",
+  "private": true,
+  "workspaces": ["packages/*", "examples/*"]
+}

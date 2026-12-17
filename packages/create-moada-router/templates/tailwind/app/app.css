@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: oklch(0.97 0.02 285);
+  --color-brand-100: oklch(0.93 0.05 285);
+  --color-brand-500: oklch(0.6 0.2 285);
+  --color-brand-600: oklch(0.53 0.22 285);
+  --color-brand-700: oklch(0.46 0.21 285);
+  --font-sans: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+}

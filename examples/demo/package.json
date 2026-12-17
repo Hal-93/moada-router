@@ -1,0 +1,28 @@
+{
+  "name": "moada-example-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "moada dev",
+    "build": "moada build",
+    "start": "moada start",
+    "build:workers": "moada build --target workers",
+    "preview:workers": "moada build --target workers && wrangler dev",
+    "deploy": "moada build --target workers && wrangler deploy"
+  },
+  "dependencies": {
+    "animejs": "^5.1.0",
+    "moada-router": "*",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "*",
+    "tailwindcss": "^4.3.5",
+    "typescript": "*",
+    "wrangler": "^4.175.0"
+  }
+}
